@@ -1,0 +1,16 @@
+psutil>=5.9.0
+nvidia-ml-py3>=7.352.0
+
+# pyproject.toml (optional - for better dependency management)
+# Place in: ComfyUI/custom_nodes/ComfyUI-otoySKW-SystemMetrics/pyproject.toml
+[build-system]
+requires = ["setuptools", "wheel"]
+
+[project]
+name = "comfyui-otoySKW-system-metrics"
+version = "1.0.0"
+description = "System monitoring API endpoints for ComfyUI by otoySKW"
+dependencies = [
+    "psutil>=5.9.0",
+    "nvidia-ml-py3>=7.352.0"
+]

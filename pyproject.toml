@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+
+[project]
+name = "comfyui-otoySKW-system-metrics"
+version = "1.0.0"
+description = "System monitoring API endpoints for ComfyUI by otoy SKW"
+dependencies = [
+    "psutil>=5.9.0",
+    "nvidia-ml-py>=12.535.108"
+]
