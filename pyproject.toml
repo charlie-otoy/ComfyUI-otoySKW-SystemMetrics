@@ -7,5 +7,5 @@ version = "1.0.0"
 description = "System monitoring API endpoints for ComfyUI by otoy SKW"
 dependencies = [
     "psutil>=5.9.0",
-    "nvidia-ml-py>=12.535.108"
+    "nvidia-ml-py3>=7.352.0"
 ]
