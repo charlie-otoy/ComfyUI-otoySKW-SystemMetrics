@@ -193,15 +193,19 @@ class SystemMetricsAPI:
                         avg_temp = sum(t["current"] for t in cpu_temps) / len(cpu_temps)
                         metrics["temperature_average_celsius"] = round(avg_temp, 1)
                     else:
-                        # fallback: try to get any temperature sensor
+                        # fallback: try to get any temperature sensor, but filter out invalid readings
                         all_temps = []
                         for sensor_group in temperatures.values():
                             for temp in sensor_group:
-                                all_temps.append(temp.current)
-                        
+                                # filter out invalid temperature readings (below -100 or above 150)
+                                if temp.current is not None and -100 <= temp.current <= 150:
+                                    all_temps.append(temp.current)
+
                         if all_temps:
                             metrics["temperature_average_celsius"] = round(sum(all_temps) / len(all_temps), 1)
                             metrics["temperature_note"] = "estimated from available sensors"
+                        else:
+                            metrics["temperature_note"] = "no valid temperature sensors found"
                         
             except (AttributeError, OSError):
                 # temperature sensors not available on this system
@@ -335,15 +339,31 @@ class SystemMetricsAPI:
         """get disk space information"""
         def fetch_disk():
             disks = []
-            
+            seen_devices = set()  # track unique devices to avoid duplicates
+
             for partition in psutil.disk_partitions():
                 try:
                     # skip special filesystems
                     if partition.fstype in ['tmpfs', 'devtmpfs', 'squashfs']:
                         continue
-                        
+
+                    # skip bind mounts (files mounted as filesystems)
+                    import os
+                    if os.path.isfile(partition.mountpoint):
+                        continue
+
+                    # avoid duplicate entries for the same device
+                    device_key = (partition.device, partition.fstype)
+                    if device_key in seen_devices:
+                        continue
+                    seen_devices.add(device_key)
+
+                    # only include standard mount points (not deep file paths)
+                    if partition.mountpoint.count('/') > 3:  # skip deep nested mounts
+                        continue
+
                     usage = psutil.disk_usage(partition.mountpoint)
-                    
+
                     disk_info = {
                         "device": partition.device,
                         "mountpoint": partition.mountpoint,
@@ -353,13 +373,13 @@ class SystemMetricsAPI:
                         "free_gb": round(usage.free / (1024**3), 2),
                         "usage_percent": round((usage.used / usage.total) * 100, 2)
                     }
-                    
+
                     disks.append(disk_info)
-                    
+
                 except (PermissionError, OSError):
                     # skip inaccessible drives
                     continue
-                    
+
             return {"disks": disks, "count": len(disks)}
             
         return self.get_cached_or_fresh_metrics("disk", fetch_disk)
@@ -395,7 +415,7 @@ def init():
         print("  GET /api/system/disk    - Disk metrics")
         print("  GET /api/system/all     - All metrics")
         print("  GET /api/system/info    - API info")
-        print("nvidia gpu support:", "✓" if NVIDIA_AVAILABLE else "✗")
+        print("nvidia gpu support:", "yes" if NVIDIA_AVAILABLE else "no missing packages")
         
     except Exception as e:
         logger.error(f"Failed to initialise ComfyUI-otoySKW-SystemMetrics API: {e}")
